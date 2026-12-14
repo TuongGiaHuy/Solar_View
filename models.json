@@ -2,14 +2,6 @@
   "title": "Thư viện mô hình 3D",
   "models": [
     {
-      "id": "nha-xe-so-4-mo-hinh-3d-rc3p",
-      "name": "Nhà xe số 4 – Mô hình 3D",
-      "desc": "",
-      "file": "models/nha-xe-so-4-mo-hinh-3d-rc3p-mxmrrc3p.html",
-      "size": 15147,
-      "date": "2026-12-14"
-    },
-    {
       "id": "nha-may-rorze-robotech-giai-doan-3-mo-hinh-3d-2pek",
       "name": "Nhà máy Rorze Robotech giai đoạn 3 – mô hình 3D",
       "desc": "Mô hình 3D tương tác của nhà máy lắp ráp robot 4 tầng, dựng theo bản vẽ kiến trúc. Người xem xoay, cắt tầng, bấm vào khu vực để xem chi tiết và đi bộ bên trong. 3D factory walkthrough viewer.",
