@@ -2,6 +2,14 @@
   "title": "Thư viện mô hình 3D",
   "models": [
     {
+      "id": "emc-phase-ii-uzwl",
+      "name": "EMC Phase II",
+      "desc": "Dự án được thực hiện bởi mr Cường tỏi",
+      "file": "models/emc-phase-ii-uzwl-mxn0uzwl.html",
+      "size": 50096,
+      "date": "2026-12-14"
+    },
+    {
       "id": "nha-xe-so-4-mo-hinh-3d-kpbn",
       "name": "Nhà xe số 4 – Mô hình 3D",
       "desc": "",

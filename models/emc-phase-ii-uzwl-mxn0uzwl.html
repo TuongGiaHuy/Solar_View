@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khung đỡ pin trên mái, 214 tấm</title>
+<style>
+:root{--bg:#101820;--panel:rgba(16,24,32,.92);--line:#2b3a48;--ink:#e8eef4;--mute:#93a4b4;--acc:#5aa9ff;--hot:#ffc247;--font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:var(--font);color:var(--ink)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;top:0;left:0;right:0;height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
+header b{font-size:15px}
+header span{color:var(--mute);font-size:13px;margin-left:10px}
+button,select,input{font:inherit;color:inherit}
+button{background:#1b2733;border:1px solid var(--line);border-radius:6px;padding:7px 11px;cursor:pointer;font-size:13px;text-align:left}
+button:hover{border-color:var(--mute)}
+button.on{background:var(--acc);border-color:var(--acc);color:#06121e}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+#modes{position:fixed;top:58px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;z-index:5}
+#modes button{text-align:center}
+details.panel{position:fixed;top:58px;width:250px;max-height:calc(100% - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;z-index:4;font-size:13px}
+details.panel summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:6px}
+#pL{left:10px} #pR{right:10px}
+#views{display:grid;gap:5px;margin-top:8px}
+#pR label{display:block;color:var(--mute);margin:10px 0 3px}
+#pR select{width:100%;padding:6px;background:#1b2733;border:1px solid var(--line);border-radius:6px}
+#pR input[type=range]{width:100%;accent-color:var(--acc)}
+#pR .tg{display:grid;gap:5px;margin-top:10px}
+#pR output{float:right;color:var(--ink)}
+#info{position:fixed;left:10px;bottom:46px;max-width:330px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;z-index:4;display:none}
+#info h3{margin:0 0 6px;font-size:14px}
+#info dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}
+#info dt{color:var(--mute)} #info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#hint{position:fixed;left:10px;right:10px;bottom:8px;text-align:center;font-size:12px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;z-index:3;pointer-events:none}
+@media (max-width:900px){
+  details.panel{width:200px}
+  header span{display:none}
+  #info{bottom:44px;max-width:60%}
+}
+</style>
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<header>
+  <div><b>Khung đỡ pin trên mái</b><span id="sub"></span></div>
+  <button id="bFull">Toàn màn hình</button>
+</header>
+<div id="modes">
+  <button id="mOrbit" class="on">Xoay</button>
+  <button id="mMeasure">Đo</button>
+  <button id="mHome">Toàn cảnh</button>
+</div>
+<details class="panel" id="pL" open>
+  <summary>Đi tới chi tiết</summary>
+  <div id="views"></div>
+</details>
+<details class="panel" id="pR" open>
+  <summary>Hiển thị</summary>
+  <label for="sPanel">Tấm pin</label>
+  <select id="sPanel"><option value="solid">Đặc</option><option value="glass">Trong suốt</option><option value="hide">Ẩn</option></select>
+  <label for="sRoof">Mái, tường bao và khối nhà</label>
+  <select id="sRoof"><option value="solid">Đặc</option><option value="glass">Trong suốt</option><option value="hide">Ẩn</option></select>
+  <label for="rRoof">Góc dốc mái <output id="oRoof"></output></label>
+  <input id="rRoof" type="range" min="0" max="25" step="1" value="6">
+  <label for="rTilt">Nghiêng thêm so với mái <output id="oTilt"></output></label>
+  <input id="rTilt" type="range" min="0" max="20" step="1" value="0">
+  <label for="rClear">Khoảng sáng dưới dầm <output id="oClear"></output></label>
+  <input id="rClear" type="range" min="0.3" max="2" step="0.05" value="0.6">
+  <div class="tg">
+    <button id="tFlip" class="on">Đảo chiều dốc (cao về Nam)</button>
+    <button id="tFrame" class="on">Khung thép, bản mã, bu lông</button>
+    <button id="tClamp" class="on">Kẹp giữa, kẹp biên</button>
+    <button id="tTray" class="on">Thang máng cáp</button>
+    <button id="tPipe" class="on">Đường cấp nước</button>
+    <button id="tHut" class="on">Công trình trên mái</button>
+    <button id="tBrace" class="on">Giằng Ø10</button>
+    <button id="tGround" class="on">Tiếp địa</button>
+    <button id="tLabel" class="on">Tên trục</button>
+    <button id="tPerson" class="on">Người 1,70 m</button>
+    <button id="tColor">Tô màu theo loại</button>
+  </div>
+</details>
+<div id="info"></div>
+<div id="hint">Kéo để xoay, cuộn hoặc chụm để zoom, chuột phải hoặc 2 ngón để trượt, bấm vào cấu kiện để xem thông số</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ====== Dữ liệu bố trí pin lấy từ Drawing1.dxf (mm) ====== */
+const D = {"W":1303.0,"H":2384.0,"xs":[0.0,1323.0,2646.0,3969.0,5292.0,6615.0,7938.0,9641.0,10964.0,12287.0,13610.0,14933.0,16256.0,17579.0,19282.0,20605.0,21928.0,23251.0,24574.0,25897.0,28700.0,30023.0,31346.0,32669.0,33992.0,35315.0,37018.0,38341.0,39664.0,40987.0,42310.0,43633.0,45336.0,46659.0,47982.0,49305.0,50628.0,51951.0],"ys":[0.0,2404.0,4808.0,7212.0,9616.0,12020.0],"rows":[38,38,38,38,38,24]};
+
+/* ====== Thông số cấu kiện (m). Sửa ở đây nếu khác thiết kế thật ====== */
+const SEC = {
+  post:  { name:'Cột chống',                  spec:'Thép hộp 100×100×3 mm',  w:0.10, h:0.10 },
+  beam:  { name:'Dầm chính (dọc dốc)',        spec:'Thép hộp 100×200×3 mm',  w:0.10, h:0.20 },
+  purlin:{ name:'Xà gồ đỡ tấm',               spec:'Thép C 60×120×2 mm',     w:0.06, h:0.12 },
+  knee:  { name:'Thanh chống xiên (bản mã)',  spec:'Thép hộp 40×40×2 mm',    w:0.04, h:0.04 },
+  xbrace:{ name:'Giằng chéo chữ X',           spec:'Thép tròn Ø10',          r:0.005 },
+  plate: { name:'Bản mã chân cột',            spec:'Thép tấm 220×220×12 mm', w:0.22, t:0.012 },
+  pad:   { name:'Đệm kê chân cột',            spec:'Đệm cao su 300×300×30 mm', w:0.30, t:0.03 },
+  ground:{ name:'Dây tiếp địa',               spec:'Cáp đồng bọc vàng-xanh 16 mm²', r:0.007 },
+  panel: { name:'Tấm pin',                    spec:'' },
+  roof:  { name:'Mái (minh hoạ)',             spec:'Mặt mái dựng theo bao ngoài dàn pin' },
+  wall:  { name:'Khối nhà (minh hoạ)',        spec:'' },
+  gusset:{ name:'Bản mã',                     spec:'Thép tấm 12 mm' },
+  bolt:  { name:'Bu lông M12 + vòng đệm',     spec:'Cấp bền 8.8, mạ kẽm' },
+  midclamp:{ name:'Kẹp giữa',                 spec:'Nhôm, kẹp hai tấm liền kề, bu lông M8' },
+  endclamp:{ name:'Kẹp biên',                 spec:'Nhôm, kẹp mép tấm ngoài cùng, bu lông M8' },
+  tray:  { name:'Máng cáp có nắp',            spec:'CR 100×60, nắp W150×H60, mạ kẽm nhúng nóng' },
+  tlid:  { name:'Nắp máng cáp',               spec:'Nắp W150, mạ kẽm nhúng nóng' },
+  tsupport:{ name:'Đế đỡ',                    spec:'Đế đỡ máng cáp/ống, khoảng cách 1,5 đến 2 m' },
+  pipe:  { name:'Ống cấp nước DN25',          spec:'Ống DN25 (theo bản vẽ SOLAR-7)' },
+  valve: { name:'Van nước 20A',               spec:'Van nước 20A' },
+  pump:  { name:'Bơm cấp nước',               spec:'Bơm cấp nước (theo bản vẽ SOLAR-7)' }
+};
+
+/* ====== Công trình trên mái và tuyến kỹ thuật, đọc từ bản vẽ PDF (mm, gốc là góc Tây-Bắc dàn pin) ====== */
+const ROOF = { x0: -8749, x1: 53254, v0: 0, v1: 16501 };      // bao ngoài mái (theo lưới cột)
+const HUTS = [
+  { name: 'Công trình 1 (bên trái)',                    x0: -8746, x1: -5843, v0: 2582,  v1: 8381,  h: 2.4, door: 'E' },
+  { name: 'Công trình 2 (giữa, dự kiến thang máy)',     x0: 36521, x1: 43325, v0: 13168, v1: 16500, h: 2.4, door: 'N', doorAt: 39851 },
+  { name: 'Công trình 3 (bên phải)',                    x0: 47462, x1: 53253, v0: 13480, v1: 16500, h: 2.4, door: 'W' }
+];
+const TRAY = [[0, 14531], [34593, 14531], [34593, 12216], [52566, 12216]];
+const TRAY_BRANCH = [[39851, 12216], [39851, 15094]];
+const PIPE = [[19065, 14830], [34893, 14830], [34893, 12520], [53350, 12520]];   // lệch 300 mm so với máng cáp
+const VALVE_AT = [44700, 12520], PUMP_AT = [19065, 14830];
+const PURLIN_PER_PANEL = [0.23, 0.77];   // vị trí xà gồ trên chiều dài tấm
+const POST_SPACING = 4.2;                // khoảng cách cột dọc dốc, m
+const FRAME_SPAN_COLS = 3;               // số cột pin giữa hai khung ngang
+const COLOR_BY_TYPE = { post:0xe0892b, beam:0x3b82f6, purlin:0x22c55e, knee:0xe05252, xbrace:0xa855f7, plate:0xf5c542, pad:0x9aa0a6, ground:0xd6d82c, gusset:0xff7a59, bolt:0xff2d95, midclamp:0x22d3ee, endclamp:0xf43f5e, tray:0xff3b30, tlid:0xff8a80, tsupport:0x9aa0a6, pipe:0x00e676, valve:0xffd400, pump:0x1e88e5 };
+const DEFAULT_COLOR = { post:0xa9b2ba, beam:0xa9b2ba, purlin:0xb4bcc3, knee:0xa9b2ba, xbrace:0xc6ccd2, plate:0x939ba3, pad:0x3a3d42, ground:0xcdd51f, gusset:0xb8c0c7, bolt:0x30343a, midclamp:0xeef2f5, endclamp:0xe0e6ea, tray:0xb9c0c6, tlid:0xd3d9de, tsupport:0x8a8f95, pipe:0x2fb36d, valve:0xf0a020, pump:0x2d6cdf };
+
+/* ====== Chuẩn bị dữ liệu ====== */
+const mm = v => v / 1000;
+const W = mm(D.W), L = mm(D.H);
+const xs = D.xs.map(mm), ys = D.ys.map(mm), rowsN = D.rows;
+const nCols = xs.length;
+const colRows = c => rowsN.filter(n => n > c).length;
+const blocks = [];
+xs.forEach((x, i) => {
+  if (i === 0 || x - xs[i-1] - W > 0.1) blocks.push({ c0: i, c1: i });
+  else blocks[blocks.length-1].c1 = i;
+});
+const LETTER = 'ABCDEFGHIJ';
+const Wtot = xs[nCols-1] + W, Ltot = ys[ys.length-1] + L;
+const total = rowsN.reduce((a, b) => a + b, 0);
+document.getElementById('sub').textContent = total + ' tấm, ' + blocks.length + ' khối, ' + Wtot.toFixed(1) + ' × ' + Ltot.toFixed(1) + ' m';
+
+const rad = d => d * Math.PI / 180;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 2) => v.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+/* ====== Scene ====== */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbcd3e6);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 600);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 0.3; controls.maxDistance = 160;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb5bac2, 1.8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(25, 45, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 1; sc.far = 160;
+sun.shadow.bias = -0.0004;
+scene.add(sun); scene.add(sun.target);
+
+/* vật liệu dùng chung */
+const MAT = {};
+for (const t in DEFAULT_COLOR) MAT[t] = new THREE.MeshStandardMaterial({
+  color: DEFAULT_COLOR[t],
+  metalness: ['pad','ground','pipe'].includes(t) ? 0.08 : (t === 'bolt' ? 0.82 : 0.68),
+  roughness: t === 'pad' ? 0.88 : (['bolt','plate','gusset','tray','tlid','midclamp','endclamp'].includes(t) ? 0.32 : 0.42)
+});
+
+function cellTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#071827'; g.fillRect(0, 0, 256, 512);
+  const m = 8, cw = (256 - 2*m) / 6, ch = (512 - 2*m) / 24;
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 24; j++) {
+    const grd = g.createLinearGradient(0, m + j*ch, 0, m + (j+1)*ch);
+    grd.addColorStop(0, '#1d4568'); grd.addColorStop(0.48, '#123451'); grd.addColorStop(1, '#09243b');
+    g.fillStyle = grd; g.fillRect(m + i*cw + 1.5, m + j*ch + 1.5, cw - 3, ch - 3);
+  }
+  g.strokeStyle = 'rgba(190,215,235,.48)'; g.lineWidth = 1.1;
+  for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(m + i*cw, m); g.lineTo(m + i*cw, 512 - m); g.stroke(); }
+  g.lineWidth = .6;
+  for (let i = 0; i < 6; i++) for (const f of [0.33, 0.66]) { g.beginPath(); g.moveTo(m + i*cw + f*cw, m); g.lineTo(m + i*cw + f*cw, 512 - m); g.stroke(); }
+  g.strokeStyle = '#d6dde3'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, 251, 507);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const cellTex = cellTexture();
+const panelFace = new THREE.MeshStandardMaterial({ map: cellTex, metalness: 0.25, roughness: 0.35 });
+const panelEdge = new THREE.MeshStandardMaterial({ color: 0xc9d3dc, metalness: 0.7, roughness: 0.4 });
+
+function roofTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#a9aaa8'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.09)'; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+  g.fillStyle = '#8c8d8b'; g.fillRect(0, 0, 256, 3); g.fillRect(0, 0, 3, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+const roofTex = roofTexture();
+const roofTop = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.95, metalness: 0 });
+const hutWall = new THREE.MeshStandardMaterial({ color: 0xe9e5da, roughness: 0.9 });
+const hutCap = new THREE.MeshStandardMaterial({ color: 0x8d9298, roughness: 0.8 });
+const hutDoor = new THREE.MeshStandardMaterial({ color: 0x39414a, roughness: 0.6, metalness: 0.3 });
+const roofSide = new THREE.MeshStandardMaterial({ color: 0x9b9c9a, roughness: 0.9 });
+const wallMat = new THREE.MeshStandardMaterial({ color: 0xe4e1d8, roughness: 0.95 });
+const groundMat = new THREE.MeshStandardMaterial({ color: 0xc8c0a8, roughness: 1 });
+
+/* ====== Trạng thái ====== */
+const S = { roof: 6, tilt: 0, clear: 0.6, flip: true, clamp: true, tray: true, pipe: true, hut: true, panel: 'solid', env: 'solid', frame: true, brace: true, ground: true, label: true, person: true, color: false };
+let model = null, G = {}, refs = {}, panelMesh = null, panelIdx = [], selLine = null, personPos = null;
+
+function dispose(root) {
+  root.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.isSprite) { o.material.map && o.material.map.dispose(); o.material.dispose(); }
+  });
+}
+
+function makeSprite(text, h, shape, depthTest = true) {
+  const cv = document.createElement('canvas'); const g = cv.getContext('2d');
+  let w, hh;
+  if (shape === 'circle') { w = hh = 128; cv.width = w; cv.height = hh; }
+  else { g.font = '600 48px sans-serif'; w = Math.ceil(g.measureText(text).width + 40); hh = 76; cv.width = w; cv.height = hh; }
+  g.font = shape === 'circle' ? '700 62px sans-serif' : '600 48px sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (shape === 'circle') {
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill();
+    g.lineWidth = 7; g.strokeStyle = '#16212c'; g.stroke(); g.fillStyle = '#16212c'; g.fillText(text, 64, 68);
+  } else {
+    g.fillStyle = 'rgba(16,24,32,.92)'; g.beginPath(); g.roundRect(2, 2, w - 4, hh - 4, 14); g.fill();
+    g.strokeStyle = '#ffc247'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffc247'; g.fillText(text, w / 2, hh / 2 + 2);
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest, transparent: true }));
+  s.scale.set(h * w / hh, h, 1); s.raycast = () => {}; return s;
+}
+
+/* ====== Chi tiết lắp ghép: bu lông, kẹp ====== */
+const Yax = V(0, 1, 0);
+function boltGeo() {
+  const w = new THREE.CylinderGeometry(0.017, 0.017, 0.003, 16); w.translate(0, 0.0015, 0);
+  const h = new THREE.CylinderGeometry(0.0115, 0.0115, 0.009, 6); h.translate(0, 0.0075, 0);
+  const s = new THREE.CylinderGeometry(0.006, 0.006, 0.03, 8); s.translate(0, -0.015, 0);
+  return mergeGeometries([w, h, s]);
+}
+const BOLT_GEO = boltGeo();
+const CL = {
+  midTop:  new THREE.BoxGeometry(0.075, 0.014, 0.055),
+  midStem: new THREE.BoxGeometry(0.014, 0.032, 0.055),
+  endTop:  new THREE.BoxGeometry(0.052, 0.014, 0.055),
+  endLeg:  new THREE.BoxGeometry(0.014, 0.050, 0.055)
+};
+const newInst = () => [];
+function putInst(list, pos, quat, s = 1) { list.push(new THREE.Matrix4().compose(pos, quat, V(s, s, s))); }
+function putBolt(list, pos, axis, s = 1) { putInst(list, pos, new THREE.Quaternion().setFromUnitVectors(Yax, axis.clone().normalize()), s); }
+function flush(list, geo, key, type, grp) {
+  if (!list.length) return;
+  const im = new THREE.InstancedMesh(geo, MAT[key], list.length);
+  list.forEach((m, i) => im.setMatrixAt(i, m));
+  im.castShadow = true; im.receiveShadow = true; im.userData = { type }; grp.add(im);
+}
+
+/* ====== Dựng mô hình ====== */
+function build() {
+  if (model) { scene.remove(model); dispose(model); }
+  clearSelection(); clearMeasure();
+  model = new THREE.Group(); scene.add(model);
+  G = {}; for (const k of ['panels', 'frame', 'brace', 'ground', 'labels', 'person', 'env', 'clamps', 'tray', 'pipe', 'huts']) { G[k] = new THREE.Group(); model.add(G[k]); }
+  refs = { lines: [] };
+
+  const th = rad(S.roof), al = th + rad(S.tilt);
+  const sg = S.flip ? -1 : 1;   // 1: mái cao về phía Bắc, -1: mái cao về phía Nam
+  const sA = Math.sin(al), cA = Math.cos(al), tanT = Math.tan(th), cT = Math.cos(th), sT = Math.sin(th);
+  const roofY = z => -sg * z * tanT;
+  const PH = SEC.purlin.h, BH = SEC.beam.h, off = PH + BH;
+  const PAD = SEC.pad.t, PLATE = SEC.plate.t;
+  const X = V(1, 0, 0), d = V(0, -sg * sA, cA), n = V(0, cA, sg * sA);
+  const tRef = S.flip ? 0 : Ltot;                     // đầu thấp của dàn pin
+  const zRef = tRef * cA - off * sg * sA;
+  const y0 = roofY(zRef) + S.clear + sg * sA * tRef + off * cA;
+  const O = V(0, y0, 0);
+  const P = (u, t, o = 0) => O.clone().addScaledVector(X, u).addScaledVector(d, t).addScaledVector(n, o);
+  const zS = Ltot * cA;
+  Object.assign(refs, { P, roofY, off, zS, th, n, d, sg, X });
+  refs.rel = (p, a, b, c) => p.clone().addScaledVector(X, a).addScaledVector(d, b).addScaledVector(n, c);
+  const basisQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, n, d));
+  const boltsF = newInst(), midTop = newInst(), midStem = newInst(), endTop = newInst(), endLeg = newInst(), clBolt = newInst();
+
+  const tag = (m, type, extra = {}) => { m.userData = Object.assign({ type }, extra); m.castShadow = true; m.receiveShadow = true; return m; };
+
+  const seg = (p1, p2, w, h, type, grp, extra = {}) => {
+    const len = p1.distanceTo(p2);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), MAT[type]);
+    m.position.copy(p1).add(p2).multiplyScalar(0.5);
+    m.up.copy(n); m.lookAt(p2);
+    grp.add(tag(m, type, Object.assign({ len, w, h }, extra))); return m;
+  };
+  const rod = (p1, p2, r, type, grp, extra = {}) => {
+    const len = p1.distanceTo(p2);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), MAT[type]);
+    m.position.copy(p1).add(p2).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(V(0, 1, 0), p2.clone().sub(p1).normalize());
+    grp.add(tag(m, type, Object.assign({ len }, extra))); return m;
+  };
+  const roofPt = (x, z) => V(x, roofY(z), z);
+  const nR = V(0, cT, sg * sT), dR = V(0, -sg * sT, cT);
+
+  /* ---- tấm pin ---- */
+  const geo = new THREE.BoxGeometry(W, 0.035, L);
+  panelMesh = new THREE.InstancedMesh(geo, [panelEdge, panelEdge, panelFace, panelFace, panelEdge, panelEdge], total);
+  panelMesh.castShadow = true; panelMesh.receiveShadow = true;
+  panelIdx = [];
+  const mtx = new THREE.Matrix4(); let k = 0;
+  rowsN.forEach((cnt, r) => {
+    for (let c = 0; c < cnt; c++) {
+      const ctr = P(xs[c] + W / 2, ys[r] + L / 2, 0.0175);
+      mtx.makeBasis(X, n, d).setPosition(ctr);
+      panelMesh.setMatrixAt(k++, mtx); panelIdx.push({ r, c });
+    }
+  });
+  panelMesh.userData = { type: 'panel' };
+  G.panels.add(panelMesh);
+
+  /* ---- khung theo từng khối ---- */
+  blocks.forEach((b, bi) => {
+    const nc = b.c1 - b.c0 + 1, nl = Math.ceil(nc / FRAME_SPAN_COLS) + 1;
+    const lines = [];
+    for (let i = 0; i < nl; i++) {
+      const idx = Math.round(i * nc / (nl - 1));
+      let x, kRows;
+      if (i === 0) { x = xs[b.c0] + 0.2; kRows = colRows(b.c0); }
+      else if (i === nl - 1) { x = xs[b.c1] + W - 0.2; kRows = colRows(b.c1); }
+      else { x = xs[b.c0 + idx] - 0.01; kRows = Math.max(colRows(b.c0 + idx - 1), colRows(b.c0 + idx)); }
+      lines.push({ x, tEnd: ys[kRows - 1] + L, name: LETTER[bi] + (i + 1) });
+    }
+    /* dầm + cột + bản mã + chống xiên */
+    const plate = (center, sx, sy, sz, name, spec, oriented = true) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), MAT.gusset);
+      m.position.copy(center); if (oriented) m.quaternion.copy(basisQ);
+      G.frame.add(tag(m, 'gusset', { name, spec })); return m;
+    };
+    lines.forEach((ln, li) => {
+      seg(P(ln.x, 0.06, -(PH + BH / 2)), P(ln.x, ln.tEnd - 0.06, -(PH + BH / 2)), SEC.beam.w, SEC.beam.h, 'beam', G.frame, { name: SEC.beam.name, line: ln.name });
+      const np = Math.max(2, Math.round(ln.tEnd / POST_SPACING) + 1);
+      const ts = []; for (let i = 0; i < np; i++) ts.push(0.45 + (ln.tEnd - 0.9) * i / (np - 1));
+      ln.posts = ts;
+      ts.forEach((t, pi) => {
+        const B = P(ln.x, t, -off);
+        const rp = roofPt(B.x, B.z);
+        const baseY = rp.y + (PAD + PLATE) / cT;
+        const h = B.y - baseY;
+        const pm = new THREE.Mesh(new THREE.BoxGeometry(SEC.post.w, h, SEC.post.w), MAT.post);
+        pm.position.set(B.x, baseY + h / 2, B.z);
+        G.frame.add(tag(pm, 'post', { len: h, name: SEC.post.name, line: ln.name }));
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(SEC.pad.w, PAD, SEC.pad.w), MAT.pad);
+        pad.position.copy(rp).addScaledVector(nR, PAD / 2); pad.rotation.x = sg * th;
+        G.frame.add(tag(pad, 'pad', { line: ln.name }));
+        const pl = new THREE.Mesh(new THREE.BoxGeometry(SEC.plate.w, PLATE, SEC.plate.w), MAT.plate);
+        const plC = rp.clone().addScaledVector(nR, PAD + PLATE / 2);
+        pl.position.copy(plC); pl.rotation.x = sg * th;
+        G.frame.add(tag(pl, 'plate', { line: ln.name }));
+        const top = plC.clone().addScaledVector(nR, PLATE / 2);
+        for (const a of [-1, 1]) for (const b of [-1, 1]) putBolt(boltsF, top.clone().addScaledVector(X, a * 0.08).addScaledVector(dR, b * 0.08), nR);
+
+        /* (A) đỉnh cột - dầm: hai bản mã hai bên, mỗi bên 6 bu lông */
+        const ext = Math.max(0.08, Math.min(0.24, h - 0.05)), gh = 0.10 + ext, gc = -off + 0.10 - gh / 2;
+        for (const sx of [-1, 1]) {
+          plate(P(ln.x + sx * 0.056, t, gc), 0.012, gh, 0.17, 'Bản mã đỉnh cột - dầm', 'Thép tấm 12 × ' + Math.round(gh * 1000) + ' × 170 mm, 6 bu lông M12');
+          for (const dd of [-0.05, 0.05]) for (const oo of [-off + 0.05, -off - 0.06, -off - 0.17]) {
+            if (oo < -off - ext + 0.03) continue;
+            putBolt(boltsF, P(ln.x + sx * 0.062, t + dd, oo), X.clone().multiplyScalar(sx));
+          }
+        }
+        /* (B) thanh chống xiên hai phía: bản mã dưới dầm + bản mã trên thân cột */
+        const drop = Math.min(0.42, h * 0.7);
+        for (const sgn of [-1, 1]) {
+          const tt = t + sgn * 0.6;
+          if (tt < 0.1 || tt > ln.tEnd - 0.1) continue;
+          const zdir = Math.sign(tt - t) * Math.sign(d.z);
+          const pc = V(B.x, B.y - drop, B.z + zdir * 0.054);
+          plate(pc, 0.13, 0.14, 0.008, 'Bản mã đầu thanh chống (chân)', 'Thép tấm 8 × 130 × 140 mm, 2 bu lông M12', false);
+          for (const a of [-1, 1]) putBolt(boltsF, pc.clone().add(V(a * 0.048, 0, zdir * 0.004)), V(0, 0, zdir));
+          const tp = P(ln.x, tt, -off - 0.004);
+          plate(tp, 0.13, 0.008, 0.12, 'Bản mã đầu thanh chống (đỉnh)', 'Thép tấm 8 × 130 × 120 mm, 4 bu lông M12');
+          for (const a of [-1, 1]) for (const b of [-1, 1]) putBolt(boltsF, P(ln.x + a * 0.048, tt + b * 0.04, -off - 0.008), n.clone().multiplyScalar(-1));
+          const sa = V(B.x, B.y - drop, B.z + zdir * 0.060), sb = P(ln.x, tt, -off - 0.008);
+          seg(sa, sb, 0.06, 0.08, 'knee', G.frame, { name: SEC.knee.name, line: ln.name, spec: 'Thép hộp 60×80×2 mm' });
+          if (bi === 0 && li === 1 && pi === 1 && sgn === 1) refs.detail = { B, rp, h, ln, strut: sa.clone().add(sb).multiplyScalar(0.5), tStrut: tt };
+        }
+      });
+    });
+    /* xà gồ + kẹp giữa + kẹp biên */
+    for (let r = 0; r < rowsN.length; r++) {
+      const cs = b.c0, ce = Math.min(b.c1, rowsN[r] - 1);
+      if (ce < cs) continue;
+      const xa = xs[cs] - 0.03, xb = xs[ce] + W + 0.03;
+      for (const f of PURLIN_PER_PANEL) {
+        const t = ys[r] + f * L;
+        seg(P(xa, t, -PH / 2), P(xb, t, -PH / 2), SEC.purlin.w, SEC.purlin.h, 'purlin', G.frame, { name: SEC.purlin.name, block: LETTER[bi] });
+        for (let c = cs; c < ce; c++) {                         // kẹp giữa: nằm trong khe giữa hai tấm
+          const xg = xs[c] + W + 0.01;
+          putInst(midTop, P(xg, t, 0.040), basisQ); putInst(midStem, P(xg, t, 0.0175), basisQ);
+          putBolt(clBolt, P(xg, t, 0.045), n, 0.85);
+          if (bi === 0 && r === 2 && f === PURLIN_PER_PANEL[0] && c === 3) refs.clampMid = P(xg, t, 0.043);
+        }
+        for (const [xe, sd] of [[xs[cs], -1], [xs[ce] + W, 1]]) {  // kẹp biên: ôm mép ngoài cùng
+          putInst(endLeg, P(xe + sd * 0.006, t, 0.0225), basisQ);
+          putInst(endTop, P(xe - sd * 0.0115, t, 0.040), basisQ);
+          putBolt(clBolt, P(xe - sd * 0.012, t, 0.045), n, 0.85);
+          if (bi === 0 && r === 2 && f === PURLIN_PER_PANEL[0] && sd === -1) refs.clampEnd = P(xe, t, 0.043);
+        }
+        if (bi === 0 && r === 2 && f === PURLIN_PER_PANEL[0]) refs.purlinJoint = P(lines[1].x, t, -PH / 2);
+      }
+    }
+    /* giằng chữ X ở phía cột cao (cột sau) */
+    const rear = ln => sg > 0 ? ln.posts[0] : ln.posts[ln.posts.length - 1];
+    for (let i = 0; i < lines.length - 1; i++) {
+      const A = lines[i], Bq = lines[i + 1], t = rear(A);
+      if (Math.abs(t - rear(Bq)) > 0.05) continue;
+      const topP = x => P(x, t, -off).add(V(0, -0.06, 0));
+      const botP = x => { const q = P(x, t, -off); return V(x, roofY(q.z) + (PAD + PLATE) / cT + 0.12, q.z); };
+      rod(botP(A.x), topP(Bq.x), SEC.xbrace.r, 'xbrace', G.brace, { name: SEC.xbrace.name });
+      rod(botP(Bq.x), topP(A.x), SEC.xbrace.r, 'xbrace', G.brace, { name: SEC.xbrace.name });
+      if (bi === 0 && i === 0) refs.xb = P((A.x + Bq.x) / 2, t, -off - 0.2);
+    }
+    /* dây tiếp địa chân cột sau */
+    {
+      const q = P(lines[0].x, rear(lines[0]), -off);
+      const y = roofY(q.z) + (PAD + PLATE) / cT + 0.1, z = q.z + 0.09;
+      rod(V(xs[b.c0], y, z), V(xs[b.c1] + W, y, z), SEC.ground.r, 'ground', G.ground, { name: SEC.ground.name });
+      if (bi === 0) refs.gw = V(lines[0].x + 0.8, y, z);
+    }
+    /* tên trục */
+    lines.forEach(ln => {
+      const z = zS + 0.9;
+      const sp = makeSprite(ln.name, 0.7, 'circle'); sp.position.set(ln.x, roofY(z) + 0.4, z); G.labels.add(sp);
+    });
+    refs.lines.push(lines);
+  });
+  flush(boltsF, BOLT_GEO, 'bolt', 'bolt', G.frame);
+  flush(midTop, CL.midTop, 'midclamp', 'midclamp', G.clamps); flush(midStem, CL.midStem, 'midclamp', 'midclamp', G.clamps);
+  flush(endTop, CL.endTop, 'endclamp', 'endclamp', G.clamps); flush(endLeg, CL.endLeg, 'endclamp', 'endclamp', G.clamps);
+  flush(clBolt, BOLT_GEO, 'bolt', 'bolt', G.clamps);
+  const north = makeSprite('Bắc', 0.7, 'circle'); north.position.set(-4, roofY(1) + 0.5, 1); G.labels.add(north);
+
+  /* ---- thang máng cáp, ống nước, công trình trên mái (SOLAR-4, 6, 7) ---- */
+  const Pm = (xm, vm, h = 0) => { const z = vm / 1000 * cT; return V(xm / 1000, roofY(z) + h, z); };
+  const bar = (p, q, w, h, type, grp, extra = {}) => {
+    const len = p.distanceTo(q), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, len), MAT[type]);
+    m.position.copy(p).add(q).multiplyScalar(0.5); m.lookAt(q);
+    grp.add(tag(m, type, Object.assign({ len }, extra))); return m;
+  };
+  const trayLift = 0.10, trayH = 0.06, trayW = 0.15;
+  [TRAY, TRAY_BRANCH].forEach(path => {
+    for (let i = 0; i < path.length - 1; i++) {
+      const a = path[i], b = path[i + 1], dx = b[0] - a[0], dv = b[1] - a[1], Ln = Math.hypot(dx, dv), ux = dx / Ln, uv = dv / Ln;
+      const e0 = i === 0 ? 0 : 75, e1 = i === path.length - 2 ? 0 : 75;
+      const A = [a[0] - ux * e0, a[1] - uv * e0], B = [b[0] + ux * e1, b[1] + uv * e1];
+      bar(Pm(A[0], A[1], trayLift + trayH / 2), Pm(B[0], B[1], trayLift + trayH / 2), trayW, trayH, 'tray', G.tray);
+      bar(Pm(A[0], A[1], trayLift + trayH + 0.004), Pm(B[0], B[1], trayLift + trayH + 0.004), trayW + 0.02, 0.008, 'tlid', G.tray);
+      const ns = Math.max(1, Math.round(Ln / 1500));
+      for (let k = 0; k <= ns; k++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, trayLift, 0.12), MAT.tsupport);
+        m.position.copy(Pm(a[0] + dx * k / ns, a[1] + dv * k / ns, trayLift / 2)); G.tray.add(tag(m, 'tsupport', {}));
+      }
+    }
+  });
+  /* ống DN25 đi trên giá đỡ cao 250 mm, vượt qua nhánh máng cáp */
+  const pipeH = 0.25, pr = 0.014;
+  for (let i = 0; i < PIPE.length - 1; i++) {
+    const a = PIPE[i], b = PIPE[i + 1];
+    rod(Pm(a[0], a[1], pipeH), Pm(b[0], b[1], pipeH), pr, 'pipe', G.pipe, { name: SEC.pipe.name });
+    const Ln = Math.hypot(b[0] - a[0], b[1] - a[1]), ns = Math.max(1, Math.round(Ln / 2000));
+    for (let k = 0; k <= ns; k++) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, pipeH - pr, 8), MAT.tsupport);
+      m.position.copy(Pm(a[0] + (b[0] - a[0]) * k / ns, a[1] + (b[1] - a[1]) * k / ns, (pipeH - pr) / 2)); G.pipe.add(tag(m, 'tsupport', {}));
+    }
+    if (i > 0) { const el = new THREE.Mesh(new THREE.SphereGeometry(pr * 1.55, 16, 10), MAT.pipe); el.position.copy(Pm(a[0], a[1], pipeH)); G.pipe.add(tag(el, 'pipe', { name: SEC.pipe.name })); }
+  }
+  {
+    const top = Pm(PIPE[PIPE.length - 1][0], PIPE[PIPE.length - 1][1], pipeH);   // ống xuống tầng 1 dọc mặt ngoài nhà
+    rod(top, V(top.x, top.y - 8.2, top.z), pr, 'pipe', G.pipe, { name: 'Ống xuống tầng 1 (kết nối ống cấp nước sạch)' });
+    const el = new THREE.Mesh(new THREE.SphereGeometry(pr * 1.55, 16, 10), MAT.pipe); el.position.copy(top); G.pipe.add(tag(el, 'pipe', { name: SEC.pipe.name }));
+    const lb = makeSprite('Kết nối ống cấp nước sạch tầng 1', 0.4, 'label'); lb.position.copy(top).add(V(-1.6, 0.9, 0)); G.labels.add(lb);
+    refs.riser = top;
+  }
+  {   // van 20A
+    const p = Pm(VALVE_AT[0], VALVE_AT[1], pipeH);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 10), MAT.valve); body.position.copy(p);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 8), MAT.valve); stem.position.copy(p).add(V(0, 0.07, 0));
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.006, 8, 24), MAT.valve); wheel.position.copy(p).add(V(0, 0.115, 0)); wheel.rotation.x = Math.PI / 2;
+    const spokes = new THREE.Group();
+    for (let a = 0; a < 4; a++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.008, 0.008), MAT.valve);
+      spoke.position.copy(wheel.position); spoke.rotation.y = a * Math.PI / 4; spokes.add(spoke);
+    }
+    [body, stem, wheel, spokes].forEach(m => G.pipe.add(tag(m, 'valve', {})));
+    refs.valve = p;
+  }
+  {   // bơm cấp nước ở đầu phía Tây của tuyến ống
+    const p = Pm(PUMP_AT[0] - 380, PUMP_AT[1], pipeH);
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.34, 18), MAT.pump); motor.rotation.z = Math.PI / 2; motor.position.copy(p).add(V(-0.12, 0, 0));
+    const volute = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 24), MAT.pump); volute.rotation.x = Math.PI / 2; volute.position.copy(p).add(V(0.12, 0, 0));
+    const fanCover = new THREE.Mesh(new THREE.CylinderGeometry(0.073, 0.073, 0.018, 20), MAT.tsupport);
+    fanCover.rotation.z = Math.PI / 2; fanCover.position.copy(p).add(V(-0.30, 0, 0));
+    const outlet = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.10, 16), MAT.pipe);
+    outlet.position.copy(p).add(V(0.12, 0.095, 0));
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.28), MAT.tsupport); base.position.copy(Pm(PUMP_AT[0] - 380 - 120 * 0.0, PUMP_AT[1], 0.03));
+    base.position.x += 0.0;
+    [motor, volute, fanCover, outlet].forEach(m => G.pipe.add(tag(m, 'pump', {}))); G.pipe.add(tag(base, 'tsupport', {}));
+    rod(p.clone().add(V(0.18, 0, 0)), Pm(PIPE[0][0], PIPE[0][1], pipeH), pr, 'pipe', G.pipe, { name: SEC.pipe.name });
+    const lb = makeSprite('Bơm cấp nước', 0.4, 'label'); lb.position.copy(p).add(V(0, 0.7, 0)); G.labels.add(lb);
+    refs.pump = p;
+  }
+  /* ---- ba công trình trên mái ---- */
+  refs.huts = [];
+  HUTS.forEach((hb, hi) => {
+    const w = (hb.x1 - hb.x0) / 1000, z0 = hb.v0 / 1000 * cT, z1 = hb.v1 / 1000 * cT, dz = z1 - z0;
+    const cx = (hb.x0 + hb.x1) / 2000, cz = (z0 + z1) / 2;
+    const yMin = Math.min(roofY(z0), roofY(z1)) - 0.06, yTop = yMin + hb.h;
+    const spec = w.toFixed(1) + ' × ' + ((hb.v1 - hb.v0) / 1000).toFixed(1) + ' m, cao ' + hb.h.toFixed(1) + ' m trên mái bê tông';
+    const meta = { type: 'hut', name: hb.name, spec };
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, yTop - yMin, dz), hutWall); wall.position.set(cx, (yMin + yTop) / 2, cz);
+    wall.userData = meta; wall.castShadow = wall.receiveShadow = true; G.huts.add(wall);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.16, dz + 0.3), hutCap); cap.position.set(cx, yTop + 0.08, cz);
+    cap.userData = meta; cap.castShadow = cap.receiveShadow = true; G.huts.add(cap);
+    /* cửa */
+    const dw = 1.2, dh = 2.1, dt = 0.06;
+    let dpos, dgeo;
+    if (hb.door === 'E') { const zz = cz; dpos = V(hb.x1 / 1000 + dt / 2, roofY(zz) + dh / 2, zz); dgeo = new THREE.BoxGeometry(dt, dh, dw); }
+    else if (hb.door === 'W') { const zz = cz; dpos = V(hb.x0 / 1000 - dt / 2, roofY(zz) + dh / 2, zz); dgeo = new THREE.BoxGeometry(dt, dh, dw); }
+    else { const xx = (hb.doorAt || (hb.x0 + hb.x1) / 2) / 1000; dpos = V(xx, roofY(z0) + dh / 2, z0 - dt / 2); dgeo = new THREE.BoxGeometry(dw, dh, dt); }
+    const door = new THREE.Mesh(dgeo, hutDoor); door.position.copy(dpos); door.userData = Object.assign({}, meta, { name: hb.name + ', cửa ra vào' });
+    door.castShadow = true; G.huts.add(door);
+    const lb = makeSprite(hb.name.replace(/ \(.*$/, '') + (hi === 1 ? ' (thang máy?)' : ''), 0.5, 'label'); lb.position.set(cx, yTop + 0.9, cz); G.labels.add(lb);
+    refs.huts.push({ c: V(cx, (yMin + yTop) / 2, cz), w, dz, top: yTop, door: dpos });
+  });
+
+  /* ---- mái, nhà, nền ---- */
+  const rx0 = ROOF.x0 / 1000, rx1 = ROOF.x1 / 1000, rz0 = ROOF.v0 / 1000 * cT, rz1 = ROOF.v1 / 1000 * cT;
+  const roofLen = (rz1 - rz0) / cT, roofW = rx1 - rx0;
+  const rm = new THREE.Mesh(new THREE.BoxGeometry(roofW, 0.12, roofLen), [roofSide, roofSide, roofTop, roofSide, roofSide, roofSide]);
+  roofTop.map.repeat.set(roofW / 6, roofLen / 6);
+  const zm = (rz0 + rz1) / 2;
+  rm.position.copy(roofPt((rx0 + rx1) / 2, zm)).addScaledVector(nR, -0.06);
+  rm.up.copy(nR); rm.lookAt(rm.position.clone().add(dR));
+  rm.userData = { type: 'roof', name: 'Mái bê tông', spec: 'Bao ngoài 62,0 × 16,5 m theo lưới cột bản vẽ; tường bao dày 75 mm' }; rm.receiveShadow = true; rm.castShadow = true; G.env.add(rm);
+  /* Tường chắn/parapet bao quanh mái bê tông: dày 75 mm.
+     Chiều cao 1,0 m là giá trị minh họa vì bản vẽ đầu vào chưa nêu chiều cao tường. */
+  const parapetT = 0.075, parapetH = 1.0;
+  const parapetMat = new THREE.MeshStandardMaterial({ color: 0xd5d2ca, roughness: 0.92, metalness: 0.02 });
+  const zMid = (rz0 + rz1) / 2, yMid = roofY(zMid);
+  const parapets = [
+    { geo: new THREE.BoxGeometry(roofW, parapetH, parapetT), pos: V((rx0 + rx1) / 2, roofY(rz0) + parapetH / 2, rz0) },
+    { geo: new THREE.BoxGeometry(roofW, parapetH, parapetT), pos: V((rx0 + rx1) / 2, roofY(rz1) + parapetH / 2, rz1) },
+    { geo: new THREE.BoxGeometry(parapetT, parapetH, roofLen), pos: V(rx0, yMid + parapetH / 2, zMid), rot: sg * th },
+    { geo: new THREE.BoxGeometry(parapetT, parapetH, roofLen), pos: V(rx1, yMid + parapetH / 2, zMid), rot: sg * th }
+  ];
+  parapets.forEach((q, i) => {
+    const m = new THREE.Mesh(q.geo, parapetMat);
+    m.position.copy(q.pos);
+    if (q.rot) m.rotation.x = q.rot;
+    m.userData = { type: 'wall', name: 'Tường bao mái bê tông', spec: 'Tường chắn bê tông, dày 75 mm, cao minh họa 1.000 mm' };
+    m.castShadow = true; m.receiveShadow = true; G.env.add(m);
+  });
+  const eave = 8, gy = Math.min(roofY(rz0), roofY(rz1)) - eave;
+  /* Khối mặt đứng công trình bên dưới mái, giữ lại để tạo bối cảnh 3D. */
+  const facadeMat = new THREE.MeshStandardMaterial({ color: 0xc8c7c1, roughness: 0.96 });
+  const facade = new THREE.Mesh(new THREE.BoxGeometry(roofW, eave, roofLen), facadeMat);
+  facade.position.set((rx0 + rx1) / 2, gy + eave / 2, zMid);
+  facade.rotation.x = sg * th;
+  facade.userData = { type: 'wall', name: 'Khối nhà bên dưới mái', spec: 'Khối minh họa bối cảnh, không phải cấu tạo tường bao' };
+  facade.receiveShadow = true; G.env.add(facade);
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundMat); gr.rotation.x = -Math.PI / 2; gr.position.set(Wtot / 2, gy - 0.01, zS / 2); gr.receiveShadow = true;
+  gr.userData = { type: 'ground-plane' }; model.add(gr); G.ground0 = gr;
+
+  /* ---- người 1,70 m ---- */
+  {
+    const a = blocks[Math.min(2, blocks.length - 2)], bb = blocks[Math.min(3, blocks.length - 1)];
+    const px = (xs[a.c1] + W + xs[bb.c0]) / 2, pz = zS + 1.8;
+    const grp = new THREE.Group(), pm = new THREE.MeshStandardMaterial({ color: 0xe07a1f, roughness: 0.8 }), hm = new THREE.MeshStandardMaterial({ color: 0xf0c9a0, roughness: 0.8 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 1.16, 4, 12), pm); body.position.y = 0.19 + 0.58;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), hm); head.position.y = 1.7 - 0.1;
+    body.castShadow = head.castShadow = true; grp.add(body, head);
+    grp.position.set(px, roofY(pz), pz); grp.traverse(o => { if (o.isMesh) o.userData = { type: 'person' }; });
+    G.person.add(grp);
+  }
+  sun.target.position.set(Wtot / 2, 0, zS / 2); sun.position.set(Wtot / 2 + 20, 45, zS / 2 + 38);
+  applyVis(); applyColors();
+}
+
+/* ====== Hiển thị ====== */
+function applyVis() {
+  G.frame.visible = S.frame; G.brace.visible = S.brace; G.ground.visible = S.ground;
+  G.labels.visible = S.label; G.person.visible = S.person; G.clamps.visible = S.clamp; G.tray.visible = S.tray; G.pipe.visible = S.pipe; G.huts.visible = S.hut;
+  const mode = (grp, m, mats) => {
+    grp.visible = m !== 'hide';
+    mats.forEach(x => { x.transparent = m === 'glass'; x.opacity = m === 'glass' ? 0.3 : 1; x.depthWrite = m !== 'glass'; x.needsUpdate = true; });
+  };
+  mode(G.panels, S.panel, [panelFace]);
+  mode(G.env, S.env, [roofTop, roofSide, wallMat]);
+}
+function applyColors() {
+  for (const t in MAT) MAT[t].color.setHex(S.color ? COLOR_BY_TYPE[t] : DEFAULT_COLOR[t]);
+}
+
+/* ====== Chọn cấu kiện ====== */
+const info = $('info'), ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+function pick(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(model.children.filter(o => o.visible), true);
+  return hits.find(h => h.object.userData.type && h.object.userData.type !== 'ground-plane' && h.object.userData.type !== 'person') || null;
+}
+function clearSelection() { if (selLine) { selLine.parent && selLine.parent.remove(selLine); selLine.geometry.dispose(); selLine = null; } info.style.display = 'none'; }
+function select(h) {
+  clearSelection();
+  const o = h.object, u = o.userData; let rows = [], title;
+  const lm = new THREE.LineBasicMaterial({ color: 0xffc247, depthTest: false });
+  if (o.isInstancedMesh) {
+    const m = new THREE.Matrix4(); o.getMatrixAt(h.instanceId, m);
+    selLine = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), lm); selLine.renderOrder = 10;
+    selLine.matrixAutoUpdate = false; selLine.matrix.copy(m); model.add(selLine);
+  }
+  if (o.isInstancedMesh && u.type !== 'panel') {
+    const s = SEC[u.type]; title = s.name; rows.push(['Quy cách', s.spec]);
+  } else if (o.isInstancedMesh) {
+    const { r, c } = panelIdx[h.instanceId];
+    let b = 0; blocks.forEach((bl, i) => { if (c >= bl.c0 && c <= bl.c1) b = i; });
+    title = 'Tấm pin'; rows = [['Vị trí', 'Hàng ' + (r + 1) + ', cột ' + (c + 1)], ['Khối', LETTER[b]], ['Kích thước', fmt(W * 1000, 0) + ' × ' + fmt(L * 1000, 0) + ' mm']];
+  } else {
+    selLine = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), lm); selLine.renderOrder = 10; o.add(selLine);
+    const s = SEC[u.type] || {}; title = u.name || s.name || u.type;
+    if (u.spec || s.spec) rows.push(['Quy cách', u.spec || s.spec]);
+    if (u.line) rows.push(['Trục', u.line]);
+    if (u.block) rows.push(['Khối', u.block]);
+    if (u.len) rows.push(['Chiều dài', fmt(u.len * 1000, 0) + ' mm']);
+  }
+  info.innerHTML = '<h3>' + title + '</h3><dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('') + '</dl>';
+  info.style.display = 'block';
+}
+
+/* ====== Đo khoảng cách ====== */
+let mode = 'orbit', mObjs = [], mPts = [];
+function clearMeasure() { mObjs.forEach(o => { o.parent && o.parent.remove(o); o.geometry && o.geometry.dispose(); o.isSprite && (o.material.map.dispose(), o.material.dispose()); }); mObjs = []; mPts = []; }
+function measure(h) {
+  if (mPts.length >= 2) clearMeasure();
+  const p = h.point.clone(); mPts.push(p);
+  const mk = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc247, depthTest: false }));
+  mk.position.copy(p); mk.renderOrder = 11; model.add(mk); mObjs.push(mk);
+  if (mPts.length === 2) {
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(mPts), new THREE.LineBasicMaterial({ color: 0xffc247, depthTest: false }));
+    ln.renderOrder = 11; model.add(ln); mObjs.push(ln);
+    const dist = mPts[0].distanceTo(mPts[1]);
+    const sp = makeSprite(fmt(dist * 1000, 0) + ' mm', 0.32, 'label', false); sp.renderOrder = 12;
+    sp.position.copy(mPts[0]).add(mPts[1]).multiplyScalar(0.5).add(V(0, 0.25, 0)); model.add(sp); mObjs.push(sp);
+  }
+}
+
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const h = pick(e);
+  if (mode === 'measure') { if (h) measure(h); }
+  else if (h) select(h); else clearSelection();
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.buttons) return; renderer.domElement.style.cursor = pick(e) ? 'pointer' : 'grab';
+});
+
+/* ====== Camera ====== */
+let tween = null;
+function goTo(pos, tgt) { tween = { t: 0, p0: camera.position.clone(), q0: controls.target.clone(), p1: pos, q1: tgt }; }
+function home() { goTo(V(Wtot * 0.42, Wtot * 0.6, refs.zS + Wtot * 0.75), V(Wtot * 0.4, 0, refs.zS * 0.45)); }
+const VIEWS = [
+  ['Toàn cảnh từ phía Nam', home],
+  ['Gầm bàn, nhìn dọc dãy', () => { const z = refs.zS * 0.5, y = refs.roofY(z) + S.clear * 0.55; goTo(V(-1.5, y, z), V(Wtot, y + 0.2, z)); }],
+  ['Khung ngang điển hình', () => { const ln = refs.lines[0][1], q = refs.P(ln.x, ln.tEnd / 2, 0); goTo(V(ln.x - 14, q.y + 1.5, q.z), V(ln.x, q.y - 0.4, q.z)); }],
+  ['(A) Đỉnh cột và dầm, bản mã', () => { const B = refs.detail.B; goTo(refs.rel(B, 0.95, 0, -0.18), refs.rel(B, 0, 0, -0.12)); }],
+  ['(B) Bản mã và thanh chống', () => { const q = refs.detail.strut; goTo(refs.rel(q, 1.0, 0, -0.1), q); }],
+  ['(C) Kẹp giữa', () => { const q = refs.clampMid; goTo(refs.rel(q, 0.3, -0.28 * refs.sg, 0.3), q); }],
+  ['(D) Kẹp biên', () => { const q = refs.clampEnd; goTo(refs.rel(q, -0.35, -0.28 * refs.sg, 0.3), q); }],
+  ['(E) Xà gồ gối trên dầm', () => { const q = refs.purlinJoint; goTo(refs.rel(q, 0.7, 0.3, -0.3), q); }],
+  ['(F) Giằng chéo chữ X', () => { const q = refs.xb; goTo(refs.rel(q, 0, 2.0 * refs.sg, 0), q); }],
+  ['(G) Chân cột và đệm kê', () => { const q = refs.detail.rp; goTo(q.clone().add(V(0.8, 0.45, 0.6)), q.clone().add(V(0, 0.1, 0))); }],
+  ['(H) Dây tiếp địa', () => { const q = refs.gw; goTo(q.clone().add(V(0.3, 0.25, 1.1)), q); }],
+  ['Công trình 1 (bên trái)', () => { const h = refs.huts[0]; goTo(h.c.clone().add(V(11, 5, 5)), h.c.clone().add(V(0, 0.5, 0))); }],
+  ['Công trình 2 (giữa, thang máy?)', () => { const h = refs.huts[1]; goTo(h.c.clone().add(V(1, 5.5, -12)), h.c.clone().add(V(0, 0, 0))); }],
+  ['Công trình 3 (bên phải)', () => { const h = refs.huts[2]; goTo(h.c.clone().add(V(-9, 5, -9)), h.c.clone().add(V(0, 0, 0))); }],
+  ['Thang máng cáp, góc rẽ', () => { const q = Pm0(34593, 12216, 0.12); goTo(q.clone().add(V(-4, 3, 6)), q); }],
+  ['Đường nước, bơm và van', () => { const q = refs.pump; goTo(q.clone().add(V(-2.2, 1.4, 2.6)), q); }]
+];
+const Pm0 = (xm, vm, h) => { const z = vm / 1000 * Math.cos(refs.th); return V(xm / 1000, refs.roofY(z) + h, z); };
+VIEWS.forEach(([name, fn]) => { const b = document.createElement('button'); b.textContent = name; b.onclick = fn; $('views').appendChild(b); });
+
+/* ====== Điều khiển giao diện ====== */
+function setMode(m) { mode = m; $('mOrbit').classList.toggle('on', m === 'orbit'); $('mMeasure').classList.toggle('on', m === 'measure'); if (m === 'orbit') clearMeasure(); else clearSelection(); $('hint').textContent = m === 'measure' ? 'Bấm hai điểm bất kỳ trên mô hình để đo khoảng cách' : 'Kéo để xoay, cuộn hoặc chụm để zoom, chuột phải hoặc 2 ngón để trượt, bấm vào cấu kiện để xem thông số'; }
+$('mOrbit').onclick = () => setMode('orbit'); $('mMeasure').onclick = () => setMode('measure'); $('mHome').onclick = home;
+$('bFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+$('sPanel').onchange = e => { S.panel = e.target.value; applyVis(); };
+$('sRoof').onchange = e => { S.env = e.target.value; applyVis(); };
+[['tClamp', 'clamp'], ['tTray', 'tray'], ['tPipe', 'pipe'], ['tHut', 'hut'], ['tFrame', 'frame'], ['tBrace', 'brace'], ['tGround', 'ground'], ['tLabel', 'label'], ['tPerson', 'person'], ['tColor', 'color']].forEach(([id, key]) => {
+  $(id).onclick = () => { S[key] = !S[key]; $(id).classList.toggle('on', S[key]); key === 'color' ? applyColors() : applyVis(); };
+});
+$('tFlip').onclick = () => { S.flip = !S.flip; $('tFlip').classList.toggle('on', S.flip); $('tFlip').textContent = S.flip ? 'Đảo chiều dốc (cao về Nam)' : 'Chiều dốc gốc (cao về Bắc)'; build(); home(); };
+function bindRange(id, out, key, unit) {
+  const el = $(id), o = $(out), upd = () => { o.textContent = fmt(+el.value, key === 'clear' ? 2 : 0) + ' ' + unit; };
+  el.oninput = () => { S[key] = +el.value; upd(); build(); }; upd();
+}
+bindRange('rRoof', 'oRoof', 'roof', '°'); bindRange('rTilt', 'oTilt', 'tilt', '°'); bindRange('rClear', 'oClear', 'clear', 'm');
+if (innerWidth < 900) { $('pL').open = false; $('pR').open = false; }
+
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+build();
+camera.position.set(Wtot * 0.42, Wtot * 0.6, refs.zS + Wtot * 0.75); controls.target.set(Wtot * 0.4, 0, refs.zS * 0.45);
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (tween) {
+    tween.t = Math.min(1, tween.t + dt / 0.9);
+    const e = tween.t < .5 ? 2 * tween.t * tween.t : 1 - Math.pow(-2 * tween.t + 2, 2) / 2;
+    camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.q0, tween.q1, e);
+    if (tween.t >= 1) tween = null;
+  }
+  controls.update(); renderer.render(scene, camera);
+});
+window.__dbg = { finish() { if (tween) { camera.position.copy(tween.p1); controls.target.copy(tween.q1); tween = null; } }, VIEWS, get refs() { return refs; }, camera, controls, S, build };
+</script>
+</body>
+</html>
