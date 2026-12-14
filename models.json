@@ -2,6 +2,14 @@
   "title": "Thư viện mô hình 3D",
   "models": [
     {
+      "id": "nha-may-rorze-robotech-giai-doan-3-mo-hinh-3d-2pek",
+      "name": "Nhà máy Rorze Robotech giai đoạn 3 – mô hình 3D",
+      "desc": "Mô hình 3D tương tác của nhà máy lắp ráp robot 4 tầng, dựng theo bản vẽ kiến trúc. Người xem xoay, cắt tầng, bấm vào khu vực để xem chi tiết và đi bộ bên trong. 3D factory walkthrough viewer.",
+      "file": "models/nha-may-rorze-robotech-giai-doan-3-mo-hinh-3d-2pek-mxmn2pek.html",
+      "size": 17077,
+      "date": "2026-12-14"
+    },
+    {
       "id": "ban-pin-2p28-ninh-phuoc",
       "name": "Bàn pin 2P28 Ninh Phước",
       "desc": "Bàn pin mặt trời 2P28 cố định, phương án lần B 10 khung. Xoay, đi bộ tham quan, đo khoảng cách, bấm vào cấu kiện để xem quy cách.",
