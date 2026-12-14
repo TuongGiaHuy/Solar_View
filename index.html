@@ -73,7 +73,7 @@ label.check input{width:auto;margin:0}
   <div><h1 id="title">Thư viện mô hình 3D</h1><p id="sub">Bấm vào một mẫu để xem ngay trên trình duyệt.</p></div>
   <div class="acts">
     <button id="shareSite">Chia sẻ trang</button>
-    <button id="send" class="primary" hidden>Add File khách</button>
+    <button id="send" class="primary" hidden>Gửi file của bạn</button>
     <button id="add" class="primary" hidden>+ Thêm mẫu</button>
     <button id="account">Quản trị</button>
   </div>
@@ -111,7 +111,7 @@ label.check input{width:auto;margin:0}
 
 <dialog id="sendDlg">
   <form id="sendForm">
-    <h2>Add File khách</h2>
+    <h2>Gửi file của bạn</h2>
     <p>Mẫu vào thư mục “Khách” và hiển thị công khai. Sau khi gửi bạn không thể sửa hoặc xoá.</p>
     <label>File mô hình (.html, tối đa 8 MB)<input id="sFile" type="file" accept=".html,.htm,text/html" required></label>
     <label>Tên mẫu<input id="sName" required maxlength="120"></label>
@@ -206,7 +206,7 @@ function render(){
     card.append(open,foot);g.append(card);
   }
   if(!list.length)g.append(el('p','empty',q?'Không tìm thấy mẫu nào.':'Chưa có mẫu nào.'+(auth?' Bấm “+ Thêm mẫu” để bắt đầu.':'')));
-  $('add').hidden=!auth;$('send').hidden=!!auth||!data.submitUrl;$('account').textContent=auth?'Đã đăng nhập: '+auth.owner:'Quản trị';
+  $('add').hidden=!auth;$('send').hidden=!!auth||!/^https:\/\//.test(data.submitUrl||'');$('account').textContent=auth?'Đã đăng nhập: '+auth.owner:'Quản trị';
 }
 
 /* ===== Xem mô hình ===== */
