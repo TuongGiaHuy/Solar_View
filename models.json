@@ -25,7 +25,8 @@
       "desc": "Mô hình 3D tương tác của nhà máy lắp ráp robot 4 tầng, dựng theo bản vẽ kiến trúc. Người xem xoay, cắt tầng, bấm vào khu vực để xem chi tiết và đi bộ bên trong. 3D factory walkthrough viewer.",
       "file": "models/nha-may-rorze-robotech-giai-doan-3-mo-hinh-3d-2pek-mxmn2pek.html",
       "size": 17077,
-      "date": "2026-12-14"
+      "date": "2026-12-14",
+      "folder": "2026-dragon-rrc-w165"
     },
     {
       "id": "ban-pin-2p28-ninh-phuoc",
