@@ -1,33 +1,8 @@
 {
   "title": "Thư viện mô hình 3D",
+  "submitUrl": "https://DAN-DIA-CHI-WORKER-CUA-BAN.workers.dev",
+  "folders": [],
   "models": [
-    {
-      "id": "emc-phase-ii-uzwl",
-      "name": "EMC Phase II",
-      "desc": "Dự án được thực hiện bởi mr Cường tỏi",
-      "file": "models/emc-phase-ii-uzwl-mxn0uzwl.html",
-      "size": 50096,
-      "date": "2026-12-14",
-      "folder": "2026-emc-phase-ii-ugk3"
-    },
-    {
-      "id": "nha-xe-so-4-mo-hinh-3d-kpbn",
-      "name": "Nhà xe số 4 – Mô hình 3D",
-      "desc": "",
-      "file": "models/nha-xe-so-4-mo-hinh-3d-kpbn-mxmskpbn.html",
-      "size": 19573,
-      "date": "2026-12-14",
-      "folder": "2026-dragon-rrc-w165"
-    },
-    {
-      "id": "nha-may-rorze-robotech-giai-doan-3-mo-hinh-3d-2pek",
-      "name": "Nhà máy Rorze Robotech giai đoạn 3 – mô hình 3D",
-      "desc": "Mô hình 3D tương tác của nhà máy lắp ráp robot 4 tầng, dựng theo bản vẽ kiến trúc. Người xem xoay, cắt tầng, bấm vào khu vực để xem chi tiết và đi bộ bên trong. 3D factory walkthrough viewer.",
-      "file": "models/nha-may-rorze-robotech-giai-doan-3-mo-hinh-3d-2pek-mxmn2pek.html",
-      "size": 17077,
-      "date": "2026-12-14",
-      "folder": "2026-dragon-rrc-w165"
-    },
     {
       "id": "ban-pin-2p28-ninh-phuoc",
       "name": "Bàn pin 2P28 Ninh Phước",
@@ -35,22 +10,7 @@
       "file": "models/ban-pin-2p28-ninh-phuoc.html",
       "thumb": "thumbs/ban-pin-2p28-ninh-phuoc.jpg",
       "size": 39026,
-      "date": "2026-12-14",
-      "folder": "2026-solar-farm-ninh-phuoc-wl31"
-    }
-  ],
-  "folders": [
-    {
-      "id": "2026-emc-phase-ii-ugk3",
-      "name": "2026. EMC Phase II"
-    },
-    {
-      "id": "2026-dragon-rrc-w165",
-      "name": "2026. Dragon RRC"
-    },
-    {
-      "id": "2026-solar-farm-ninh-phuoc-wl31",
-      "name": "2026. Solar Farm Ninh Phước"
+      "date": "2026-12-14"
     }
   ]
 }
