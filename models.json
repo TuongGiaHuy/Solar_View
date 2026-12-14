@@ -1,7 +1,12 @@
 {
   "title": "Thư viện mô hình 3D",
   "submitUrl": "https://DAN-DIA-CHI-WORKER-CUA-BAN.workers.dev",
-  "folders": [],
+  "folders": [
+    {
+      "id": "emc-jr5u",
+      "name": "EMC"
+    }
+  ],
   "models": [
     {
       "id": "emc-phase-ii-uzwl",
